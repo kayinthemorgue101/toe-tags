@@ -17,9 +17,9 @@ Read-only. It never connects to a wallet and never signs anything.
 A small Node server (no dependencies) serves the static frontend in `public/` and relays a fixed set of upstream resources:
 
 - `GET /api/wallet/<bc1 address>/inscriptions` goes to `https://turbo.ordinalswallet.com/wallet/<address>/inscriptions`. The address must be a valid bc1 address (bech32/bech32m checksum checked).
-- `GET /content/<id>` and `GET /preview/<id>` go to ordinals.com. The id must match `^[0-9a-f]{64}i[0-9]+$`.
+- `GET /content/<id>` and `GET /preview/<id>` go to Ordinals Wallet's ord instance, `https://ord-lb.ordinalswallet.com` (same ord `/content` and `/preview` paths). The id must match `^[0-9a-f]{64}i[0-9]+$`. ordinals.com blocks requests from Render's servers with a Cloudflare 403, so it can't be used as the art source when hosted there. Override with `ORD_BASE`.
 
-Nothing else is proxied. ordinals.com refuses to be embedded by other sites (CORP / X-Frame-Options), and Node's `fetch` gets a Cloudflare challenge there, so the server fetches with `curl`. Render's native runtimes include curl.
+Nothing else is proxied. The art hosts refuse to be embedded by other sites (CORP / X-Frame-Options), and Node's `fetch` gets a Cloudflare challenge from ordinals.com, so the server fetches with `curl`. Render's native runtimes include curl.
 
 Hardening:
 
@@ -38,4 +38,4 @@ Needs Node 18+ and `curl`.
 
 ## Data sources
 
-Inscription lists: Ordinals Wallet turbo API. Art: ordinals.com.
+Inscription lists: Ordinals Wallet turbo API. Art: Ordinals Wallet ord instance (ord-lb.ordinalswallet.com). Links in the detail view still go to ordinals.com and ordinalswallet.com.

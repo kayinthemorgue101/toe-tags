@@ -17,7 +17,9 @@ const CACHE = path.join(__dirname, "cache");
 const MEDIA_DIR = path.join(CACHE, "media");
 const WALLET_DIR = path.join(CACHE, "wallets");
 const UPSTREAM = "https://turbo.ordinalswallet.com/wallet/";
-const ORD = "https://ordinals.com";
+// ordinals.com blocks Render servers with a Cloudflare 403, so art is relayed from Ordinals Wallet's ord instance,
+// which serves the same ord /content and /preview paths and allows cross-origin embedding.
+const ORD = process.env.ORD_BASE || "https://ord-lb.ordinalswallet.com";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const ID_RE = /^[0-9a-f]{64}i\d{1,8}$/;
 
