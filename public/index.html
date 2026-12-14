@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toe Tags — ordinals morgue (mockup)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 2h20v24l-4 4H6z' fill='%23e8dcc0'/><circle cx='16' cy='7' r='2.5' fill='%23111'/></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <svg class="brand-tag" viewBox="0 0 40 52" aria-hidden="true"><path d="M4 2h32v40l-7 8H4z" /><circle cx="20" cy="10" r="3.2"/><path class="string" d="M20 7C20 -4 34 -2 38 6"/></svg>
+      <div>
+        <div class="brand-name">TOE TAGS</div>
+        <div class="brand-sub">ordinals morgue · placeholder name</div>
+      </div>
+    </div>
+
+    <form class="admit" id="admitForm" autocomplete="off">
+      <label for="addrInput">ADMIT A WALLET</label>
+      <div class="admit-row">
+        <input id="addrInput" spellcheck="false" placeholder="bc1p… paste ordinals address">
+        <button type="submit" id="admitBtn" title="Admit wallet">+</button>
+      </div>
+      <div class="admit-msg" id="admitMsg" role="status"></div>
+    </form>
+
+    <nav class="drawers" id="drawers" aria-label="Saved wallets"></nav>
+
+    <div class="rail-foot">
+      <span>READ-ONLY · NOTHING IS SIGNED</span>
+      <span>INDEX: ORDINALS WALLET · ART: ORDINALS.COM</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+    <section class="content" id="content"></section>
+  </main>
+</div>
+
+<div class="sheet-backdrop" id="backdrop" hidden></div>
+<aside class="sheet" id="sheet" hidden aria-label="Inscription detail"></aside>
+<div class="toast" id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

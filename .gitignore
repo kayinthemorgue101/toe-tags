@@ -1,0 +1,10 @@
+node_modules/
+cache/
+*.log
+shots/
+tools/
+bc1p*.json
+hdr_*
+_dbg*
+.env
+.DS_Store

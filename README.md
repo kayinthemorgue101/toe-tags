@@ -1,0 +1,41 @@
+# Toe Tags
+
+*Placeholder name.* A personal ordinals finder with a morgue / toe-tag look, similar to ordinals.com: paste a Bitcoin address (`bc1...`) and every inscription in it shows up as a toe tag with its real art.
+
+## What it does
+
+- Shows every inscription at an address as a grid of thumbnails, including HTML, recursive and 3D pieces.
+- Saves each address you add as a "drawer" in the sidebar, with an **All wallets** view. Saved wallets stay in your browser (localStorage).
+- Search by collection, name, inscription number, id or trait, plus collection filter chips and sorting.
+- Click a tag to see the number, inscription id, collection, content type, which wallet it is in, and links to ordinals.com and ordinalswallet.com.
+- Refresh button per wallet. Inscriptions that have left a wallet stay saved with a **MOVED** stamp.
+
+Read-only. It never connects to a wallet and never signs anything.
+
+## How it works
+
+A small Node server (no dependencies) serves the static frontend in `public/` and relays a fixed set of upstream resources:
+
+- `GET /api/wallet/<bc1 address>/inscriptions` goes to `https://turbo.ordinalswallet.com/wallet/<address>/inscriptions`. The address must be a valid bc1 address (bech32/bech32m checksum checked).
+- `GET /content/<id>` and `GET /preview/<id>` go to ordinals.com. The id must match `^[0-9a-f]{64}i[0-9]+$`.
+
+Nothing else is proxied. ordinals.com refuses to be embedded by other sites (CORP / X-Frame-Options), and Node's `fetch` gets a Cloudflare challenge there, so the server fetches with `curl`. Render's native runtimes include curl.
+
+Hardening:
+
+- HTML/SVG previews are served with `Content-Security-Policy: sandbox allow-scripts`, and the iframes use `sandbox="allow-scripts"` without `allow-same-origin`. Previews run in an opaque origin and cannot read the app's localStorage or DOM.
+- Per-IP rate limits: 30 wallet lookups and 600 thumbnail/preview requests per minute (change with `RL_API_PER_MIN` / `RL_MEDIA_PER_MIN`).
+- Best-effort cache of ordinals.com content in memory and in `./cache` (on Render's free plan the disk is wiped on restart or sleep).
+
+## Run locally
+
+```
+node server.js        # http://localhost:4747
+PORT=8080 node server.js
+```
+
+Needs Node 18+ and `curl`.
+
+## Data sources
+
+Inscription lists: Ordinals Wallet turbo API. Art: ordinals.com.

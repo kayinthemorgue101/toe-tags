@@ -1,0 +1,14 @@
+{
+  "name": "toe-tags",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Toe Tags: paste a Bitcoin ordinals address and see every inscription as a toe tag. Saved wallets, search, detail view.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
