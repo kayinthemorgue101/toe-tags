@@ -230,6 +230,35 @@ async function proxyWallet(addr, res) {
   return send(res, 502, JSON.stringify({ error: "Couldn't reach Ordinals Wallet (" + lastErr + ")." }));
 }
 
+// ---------- visitor counter ----------
+// Unique-visitor count lives in Abacus (abacus.jasoncameron.dev), a free counter API, because Render's free plan
+// wipes the local disk on every restart, redeploy, and idle spin-down. The browser calls this server (same origin,
+// so the app's CSP stays connect-src 'self') and the server relays to Abacus.
+//   GET  /api/visitors      -> read the count without changing it (a counter that doesn't exist yet reads as 0)
+//   POST /api/visitors/hit  -> add one and return the new count
+const COUNTER_BASE = process.env.VISITOR_COUNTER_BASE || "https://abacus.jasoncameron.dev";
+const COUNTER_NS = process.env.VISITOR_COUNTER_NS || "toe-tags-kayy";
+const COUNTER_KEY = process.env.VISITOR_COUNTER_KEY || "unique-visitors";
+
+async function counterCall(action) {
+  const { buf, status } = await curlGet(`${COUNTER_BASE}/${action}/${COUNTER_NS}/${COUNTER_KEY}`, 64 * 1024);
+  if (status === 404 && action === "get") return 0; // not created yet: nobody counted so far
+  if (status !== 200) throw new Error("counter HTTP " + status);
+  const v = JSON.parse(buf.toString("utf8")).value;
+  if (!Number.isInteger(v) || v < 0) throw new Error("bad counter value");
+  return v;
+}
+
+async function visitors(req, res, hit) {
+  if (limited(req, "api")) return send(res, 429, JSON.stringify({ error: "slow down" }), "application/json", { "retry-after": "60" });
+  try {
+    const count = await counterCall(hit ? "hit" : "get");
+    return send(res, 200, JSON.stringify({ count }));
+  } catch {
+    return send(res, 502, JSON.stringify({ error: "counter unavailable" }));
+  }
+}
+
 // ---------- static ----------
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
@@ -245,8 +274,17 @@ http.createServer((req, res) => {
   let url;
   try { url = new URL(req.url, "http://x"); } catch { return send(res, 400, "bad request", "text/plain"); }
   const isHead = req.method === "HEAD";
+  if (url.pathname === "/api/visitors/hit") {
+    if (req.method !== "POST") return send(res, 405, "method not allowed", "text/plain");
+    // Only this site's own pages may add a visit (browsers send Origin / Sec-Fetch-Site on POST).
+    const origin = req.headers.origin;
+    if (req.headers["sec-fetch-site"] === "cross-site" || (origin && origin !== "https://" + req.headers.host && origin !== "http://" + req.headers.host))
+      return send(res, 403, JSON.stringify({ error: "forbidden" }));
+    return visitors(req, res, true);
+  }
   if (req.method !== "GET" && !isHead) return send(res, 405, "method not allowed", "text/plain");
   if (url.pathname === "/healthz") return send(res, 200, "ok", "text/plain");
+  if (url.pathname === "/api/visitors") return visitors(req, res, false);
 
   const m = url.pathname.match(/^\/api\/wallet\/([^/]{1,100})\/inscriptions\/?$/);
   if (m) {

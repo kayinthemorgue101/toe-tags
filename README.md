@@ -39,3 +39,12 @@ Needs Node 18+ and `curl`.
 ## Data sources
 
 Inscription lists: Ordinals Wallet turbo API. Art: Ordinals Wallet ord instance (ord-lb.ordinalswallet.com). Links in the detail view still go to ordinals.com and ordinalswallet.com.
+
+## Visitor counter
+
+A small "VISITORS" badge in the left rail (under the admit box on phones) counts unique visitors, one per browser, using a localStorage flag (toe_tags_visited_v1).
+
+- The count is stored in the free Abacus counter API (abacus.jasoncameron.dev, namespace toe-tags-kayy, key unique-visitors), so it survives Render free-plan restarts, redeploys, and spin-downs. Abacus resets a key that goes 6 months without being read.
+- The browser talks only to this server: GET /api/visitors reads the count, POST /api/visitors/hit adds one. A counter that doesn't exist yet reads as 0. If the counter can't be reached, the badge hides.
+- Open /?owner=1 once on each of your own browsers to be left out of the count (/?owner=0 turns that off). The owner flag is toe_tags_owner.
+- Override the counter with VISITOR_COUNTER_BASE, VISITOR_COUNTER_NS, VISITOR_COUNTER_KEY (handy for local testing).

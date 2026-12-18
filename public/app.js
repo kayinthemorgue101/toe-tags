@@ -404,4 +404,59 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("hashchange", render);
 render();
+
+// ---------- visitor counter ----------
+// Counts unique visitors (one per browser, via localStorage) and leaves out Kayy herself:
+// opening ?owner=1 (before the #hash) marks this browser as the owner, ?owner=0 undoes it.
+// The count is kept by the server at /api/visitors (stored off-box so it survives Render restarts).
+(() => {
+  const VISITED = "toe_tags_visited_v1";
+  const OWNER = "toe_tags_owner";
+  const box = $("#visitors"), num = $("#visitorsN"), ownerTag = $("#visitorsOwner");
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+  const lsDel = (k) => { try { localStorage.removeItem(k); } catch {} };
+
+  // Owner switch: read ?owner= from the query string (before the hash), remember it, then tidy the URL.
+  const params = new URLSearchParams(location.search);
+  if (params.has("owner")) {
+    const v = params.get("owner");
+    if (v === "0") lsDel(OWNER); else lsSet(OWNER, "1");
+    params.delete("owner");
+    const qs = params.toString();
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch {}
+  }
+  const isOwner = () => lsGet(OWNER) === "1";
+
+  function show(count) {
+    if (!Number.isInteger(count) || count < 0) { box.hidden = true; return; }
+    num.textContent = count.toLocaleString("en-US");
+    box.querySelector(".visitors-label").textContent = count === 1 ? "VISITOR" : "VISITORS";
+    const owner = isOwner();
+    ownerTag.hidden = !owner;
+    box.classList.toggle("is-owner", owner);
+    box.title = owner ? "You're excluded from this count" : "Unique visitors, not counting the owner";
+    box.hidden = false;
+  }
+
+  async function run() {
+    const owner = isOwner();
+    const seen = lsGet(VISITED) === "1";
+    // Owner browsers are marked as seen, so switching owner mode off later still won't count them.
+    if (owner && !seen) lsSet(VISITED, "1");
+    const hit = !owner && !seen;
+    try {
+      const r = await fetch(hit ? "/api/visitors/hit" : "/api/visitors", {
+        method: hit ? "POST" : "GET", cache: "no-store",
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const body = await r.json();
+      if (hit) lsSet(VISITED, "1");
+      show(body && body.count);
+    } catch {
+      box.hidden = true; // counter unreachable: stay quiet, the rest of Toe Tags keeps working
+    }
+  }
+  run();
+})();
 })();
